@@ -1,3 +1,5 @@
+![LetraSync](assets/banner.png)
+
 # LetraSync
 
 Servidor local para sincronizar la letra de un audio y exportar subtítulos en **SRT** y **ASS**.
