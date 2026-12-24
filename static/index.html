@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LetraSync</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --card: #171a21;
+    --border: #262b36;
+    --text: #e7e9ee;
+    --muted: #8b93a7;
+    --accent: #6c8cff;
+    --accent-2: #3ecf8e;
+    --warn: #f5b84d;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+  }
+  main { max-width: 820px; margin: 0 auto; padding: 32px 20px 64px; }
+  header h1 { margin: 0 0 6px; font-size: 2rem; letter-spacing: -0.02em; }
+  header h1 span { color: var(--accent); }
+  header p { margin: 0 0 28px; color: var(--muted); }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px 22px;
+    margin-bottom: 18px;
+  }
+  .card h2 { margin: 0 0 10px; font-size: 1.05rem; display: flex; align-items: center; gap: 10px; }
+  .num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 24px; height: 24px; border-radius: 50%;
+    background: var(--accent); color: #0b0d12; font-size: 0.85rem; font-weight: 700;
+  }
+  .hint { margin: 0 0 12px; color: var(--muted); font-size: 0.92rem; }
+  kbd {
+    display: inline-block; padding: 1px 7px; border-radius: 6px;
+    border: 1px solid var(--border); border-bottom-width: 2px;
+    background: #10131a; color: var(--text); font: 0.85em ui-monospace, monospace;
+  }
+  input[type=file] { color: var(--muted); font-size: 0.95rem; max-width: 100%; }
+  #audioWrap { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+  #audioWrap[hidden] { display: none; }
+  .file { color: var(--accent-2); font-size: 0.9rem; word-break: break-all; }
+  audio { width: 100%; }
+  textarea {
+    width: 100%; resize: vertical; min-height: 150px;
+    background: #10131a; color: var(--text);
+    border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px; font: 0.98rem/1.6 ui-monospace, SFMono-Regular, Consolas, monospace;
+  }
+  textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+  button {
+    background: #222836; color: var(--text);
+    border: 1px solid var(--border); border-radius: 10px;
+    padding: 9px 16px; font-size: 0.95rem; font-weight: 600; cursor: pointer;
+  }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button.primary { background: var(--accent); color: #0b0d12; border-color: transparent; }
+  button.primary:hover:not(:disabled) { filter: brightness(1.1); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  .status {
+    padding: 10px 14px; border-radius: 10px;
+    background: #10131a; border: 1px solid var(--border);
+    font-size: 0.95rem; min-height: 42px;
+  }
+  .status b { color: var(--warn); }
+  .cues { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .cues li {
+    display: flex; align-items: baseline; gap: 12px;
+    padding: 8px 12px; border-radius: 10px;
+    border: 1px solid transparent; background: #10131a;
+  }
+  .cues li.current { border-color: var(--warn); background: #1a1810; }
+  .cues li.marked { border-color: #1f3b31; }
+  .cues .idx { color: var(--muted); font-size: 0.8rem; min-width: 22px; text-align: right; }
+  .cues .txt { flex: 1; }
+  .cues .time { color: var(--muted); font: 0.82rem ui-monospace, monospace; white-space: nowrap; }
+  .cues li.marked .time { color: var(--accent-2); }
+  .cues li.current .time { color: var(--warn); }
+  #exportMsg.ok { color: var(--accent-2); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Letra<span>Sync</span></h1>
+    <p>Sincroniza la letra de un audio y exporta SRT y ASS. Todo ocurre en tu navegador: nada sale de tu equipo.</p>
+  </header>
+
+  <section class="card">
+    <h2><span class="num">1</span> Carga el audio</h2>
+    <p class="hint">Elige un archivo de audio (MP3, WAV, OGG, M4A…). Se queda en tu equipo.</p>
+    <input id="audioFile" type="file" accept="audio/*">
+    <div id="audioWrap" hidden>
+      <span id="fileName" class="file"></span>
+      <audio id="audio" controls preload="metadata"></audio>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">2</span> Escribe la letra</h2>
+    <p class="hint">Una frase por línea. Las líneas vacías se ignoran. Si cambias la letra, se reinicia el marcado.</p>
+    <textarea id="lyrics" rows="8" spellcheck="false" placeholder="Primera frase&#10;Segunda frase&#10;Tercera frase"></textarea>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">3</span> Marca el inicio de cada frase</h2>
+    <p class="hint">Pulsa <kbd>Empezar</kbd> y, mientras suena el audio, pulsa <kbd>Espacio</kbd> al inicio de cada frase. <kbd>Retroceso</kbd> deshace la última marca.</p>
+    <div class="controls">
+      <button id="startBtn" class="primary" disabled>▶ Empezar</button>
+      <button id="undoBtn" disabled>↶ Deshacer marca</button>
+      <button id="resetBtn" disabled>Reiniciar</button>
+    </div>
+    <div id="status" class="status">Carga un audio y escribe la letra para empezar.</div>
+    <ol id="cueList" class="cues"></ol>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">4</span> Exporta</h2>
+    <p id="exportMsg" class="hint">Los botones se activan cuando termina el audio con todas las frases marcadas.</p>
+    <div class="controls">
+      <button id="srtBtn" class="primary" disabled>Descargar SRT</button>
+      <button id="assBtn" class="primary" disabled>Descargar ASS</button>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+  const audio = $('audio');
+  const audioFile = $('audioFile');
+  const audioWrap = $('audioWrap');
+  const fileName = $('fileName');
+  const lyrics = $('lyrics');
+  const startBtn = $('startBtn');
+  const undoBtn = $('undoBtn');
+  const resetBtn = $('resetBtn');
+  const srtBtn = $('srtBtn');
+  const assBtn = $('assBtn');
+  const statusEl = $('status');
+  const cueList = $('cueList');
+  const exportMsg = $('exportMsg');
+
+  let audioUrl = null;
+  let baseName = 'letra';
+  let phrases = [];
+  let marks = [];        // ms de inicio de cada frase marcada
+  let started = false;
+  let finished = false;
+
+  // ---------- utilidades ----------
+
+  const pad = (n, len) => String(n).padStart(len, '0');
+
+  function parsePhrases() {
+    return lyrics.value
+      .split(/\r?\n/)
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0);
+  }
+
+  const hasAudio = () => audio.src !== '' && audioUrl !== null;
+
+  function durationMs() {
+    return Math.round((isFinite(audio.duration) ? audio.duration : 0) * 1000);
+  }
+
+  function fmtTime(ms) {
+    const m = Math.floor(ms / 60000);
+    const s = Math.floor(ms / 1000) % 60;
+    const x = ms % 1000;
+    return m + ':' + pad(s, 2) + '.' + pad(x, 3);
+  }
+
+  function srtTime(ms) {
+    const h = Math.floor(ms / 3600000);
+    const m = Math.floor(ms / 60000) % 60;
+    const s = Math.floor(ms / 1000) % 60;
+    const x = ms % 1000;
+    return pad(h, 2) + ':' + pad(m, 2) + ':' + pad(s, 2) + ',' + pad(x, 3);
+  }
+
+  function assTime(ms) {
+    const cs = Math.floor(ms / 10);
+    const h = Math.floor(cs / 360000);
+    const m = Math.floor(cs / 6000) % 60;
+    const s = Math.floor(cs / 100) % 60;
+    const c = cs % 100;
+    return h + ':' + pad(m, 2) + ':' + pad(s, 2) + '.' + pad(c, 2);
+  }
+
+  // ---------- datos ----------
+
+  // Misma lógica que src/lib.rs: el fin de cada frase es el inicio de la
+  // siguiente; el fin de la última es la duración del audio.
+  function buildCues() {
+    const n = Math.min(phrases.length, marks.length);
+    const endMs = Math.max(durationMs(), n ? marks[n - 1] : 0);
+    const cues = [];
+    for (let i = 0; i < n; i++) {
+      const start = marks[i];
+      const rawEnd = i + 1 < n ? marks[i + 1] : endMs;
+      cues.push({ start, end: Math.max(rawEnd, start), text: phrases[i] });
+    }
+    return cues;
+  }
+
+  function toSrt(cues) {
+    return cues
+      .map((c, i) =>
+        (i + 1) + '\n' + srtTime(c.start) + ' --> ' + srtTime(c.end) + '\n' + c.text + '\n'
+      )
+      .join('\n');
+  }
+
+  const ASS_HEADER =
+    '[Script Info]\n' +
+    'Title: LetraSync\n' +
+    'ScriptType: v4.00+\n' +
+    'WrapStyle: 2\n' +
+    'ScaledBorderAndShadow: yes\n' +
+    'PlayResX: 1920\n' +
+    'PlayResY: 1080\n' +
+    '\n' +
+    '[V4+ Styles]\n' +
+    'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n' +
+    'Style: Default,Arial,64,&H00FFFFFF,&H000000FF,&H00000000,&H80000000,0,0,0,0,100,100,0,0,1,3,1,2,60,60,60,1\n' +
+    '\n' +
+    '[Events]\n' +
+    'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n';
+
+  function toAss(cues) {
+    if (cues.length === 0) return '';
+    let out = ASS_HEADER;
+    for (const c of cues) {
+      const text = c.text.replace(/\r?\n/g, '\\N');
+      out += 'Dialogue: 0,' + assTime(c.start) + ',' + assTime(c.end) + ',Default,,0,0,0,,' + text + '\n';
+    }
+    return out;
+  }
+
+  // ---------- acciones ----------
+
+  function hardReset() {
+    audio.pause();
+    try { audio.currentTime = 0; } catch (_) {}
+    marks = [];
+    started = false;
+    finished = false;
+  }
+
+  function loadAudioFile() {
+    const f = audioFile.files[0];
+    if (audioUrl) URL.revokeObjectURL(audioUrl);
+    audioUrl = null;
+    if (!f) {
+      audio.removeAttribute('src');
+      audio.load();
+      audioWrap.hidden = true;
+      phrases = parsePhrases();
+      hardReset();
+      render();
+      return;
+    }
+    audioUrl = URL.createObjectURL(f);
+    audio.src = audioUrl;
+    baseName = f.name.replace(/\.[^.]+$/, '') || 'letra';
+    fileName.textContent = f.name;
+    audioWrap.hidden = false;
+    phrases = parsePhrases();
+    hardReset();
+    render();
+  }
+
+  function start() {
+    phrases = parsePhrases();
+    if (!hasAudio()) { render('Carga un audio primero.'); return; }
+    if (phrases.length === 0) { render('Escribe al menos una frase en la letra.'); return; }
+    marks = [];
+    started = true;
+    finished = false;
+    try { audio.currentTime = 0; } catch (_) {}
+    audio.play().catch(() => {});
+    render();
+  }
+
+  function mark() {
+    marks.push(Math.round(audio.currentTime * 1000));
+    render();
+  }
+
+  function undo() {
+    if (!started || finished || marks.length === 0) return;
+    marks.pop();
+    render();
+  }
+
+  function download(name, content, type) {
+    const blob = new Blob([content], { type: type + ';charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  // ---------- pintado ----------
+
+  function render(extraMessage) {
+    if (!started && extraMessage === undefined) phrases = parsePhrases();
+
+    const allMarked = phrases.length > 0 && marks.length >= phrases.length;
+    const canExport = started && finished && allMarked;
+
+    // Lista de frases
+    cueList.innerHTML = '';
+    const cues = buildCues();
+    phrases.forEach((p, i) => {
+      const li = document.createElement('li');
+      const idx = document.createElement('span');
+      idx.className = 'idx';
+      idx.textContent = String(i + 1);
+      const txt = document.createElement('span');
+      txt.className = 'txt';
+      txt.textContent = p;
+      const time = document.createElement('span');
+      time.className = 'time';
+
+      if (i < cues.length) {
+        li.className = 'marked';
+        time.textContent = started && finished
+          ? fmtTime(cues[i].start) + ' → ' + fmtTime(cues[i].end)
+          : fmtTime(cues[i].start);
+      } else if (started && !finished && i === marks.length) {
+        li.className = 'current';
+        time.textContent = '▶ ahora';
+      } else {
+        time.textContent = started ? '—' : '';
+      }
+
+      li.append(idx, txt, time);
+      cueList.appendChild(li);
+    });
+
+    // Estado
+    let msg;
+    if (extraMessage) {
+      msg = extraMessage;
+    } else if (!hasAudio() && phrases.length === 0) {
+      msg = 'Carga un audio y escribe la letra para empezar.';
+    } else if (!hasAudio()) {
+      msg = 'Carga un audio para empezar.';
+    } else if (phrases.length === 0) {
+      msg = 'Escribe al menos una frase en la letra.';
+    } else if (!started) {
+      msg = 'Listo. Pulsa <b>Empezar</b> o la barra espaciadora.';
+    } else if (finished) {
+      msg = allMarked
+        ? 'Audio terminado. Ya puedes exportar SRT y ASS.'
+        : 'Audio terminado, pero faltan frases por marcar. Pulsa <b>Reiniciar</b> para repetir.';
+    } else if (allMarked) {
+      msg = 'Todas las frases marcadas. Deja que termine el audio.';
+    } else if (audio.paused) {
+      msg = 'En pausa. Pulsa <b>Espacio</b> para continuar. Frase ' + (marks.length + 1) + ' de ' + phrases.length + '.';
+    } else {
+      msg = 'Frase ' + (marks.length + 1) + ' de ' + phrases.length + ': «' + phrases[marks.length] + '». Pulsa <b>Espacio</b> al inicio.';
+    }
+    statusEl.innerHTML = msg;
+
+    // Botones
+    startBtn.disabled = !(hasAudio() && phrases.length > 0);
+    undoBtn.disabled = !(started && !finished && marks.length > 0);
+    resetBtn.disabled = !started;
+    srtBtn.disabled = !canExport;
+    assBtn.disabled = !canExport;
+
+    if (canExport) {
+      exportMsg.textContent = 'Listo: ' + cues.length + (cues.length === 1 ? ' frase.' : ' frases.') + ' Pulsa un botón para descargar.';
+      exportMsg.classList.add('ok');
+    } else {
+      exportMsg.textContent = 'Los botones se activan cuando termina el audio con todas las frases marcadas.';
+      exportMsg.classList.remove('ok');
+    }
+  }
+
+  // ---------- eventos ----------
+
+  audioFile.addEventListener('change', loadAudioFile);
+
+  lyrics.addEventListener('input', () => {
+    if (started) {
+      hardReset();
+      render('La letra cambió: se reinició el marcado.');
+    } else {
+      render();
+    }
+  });
+
+  startBtn.addEventListener('click', () => { startBtn.blur(); start(); });
+  undoBtn.addEventListener('click', () => { undoBtn.blur(); undo(); });
+  resetBtn.addEventListener('click', () => { resetBtn.blur(); hardReset(); render(); });
+
+  srtBtn.addEventListener('click', () => {
+    srtBtn.blur();
+    if (srtBtn.disabled) return;
+    download(baseName + '.srt', toSrt(buildCues()), 'application/x-subrip');
+  });
+
+  assBtn.addEventListener('click', () => {
+    assBtn.blur();
+    if (assBtn.disabled) return;
+    download(baseName + '.ass', toAss(buildCues()), 'text/plain');
+  });
+
+  audio.addEventListener('ended', () => {
+    if (!started) return;
+    finished = true;
+    render();
+  });
+  audio.addEventListener('play', () => render());
+  audio.addEventListener('pause', () => render());
+  audio.addEventListener('loadedmetadata', () => render());
+
+  document.addEventListener('keydown', (e) => {
+    const t = e.target;
+    if (t && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT')) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+    if (e.code === 'Space') {
+      e.preventDefault();
+      if (e.repeat) return;
+      if (!started) { start(); return; }
+      if (finished) return;
+      if (audio.paused) { audio.play().catch(() => {}); return; }
+      if (marks.length < phrases.length) mark();
+      return;
+    }
+
+    if (e.code === 'Backspace') {
+      if (started && !finished) {
+        e.preventDefault();
+        undo();
+      }
+    }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
