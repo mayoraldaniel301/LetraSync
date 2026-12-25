@@ -1,0 +1,31 @@
+name: Sincronizar landing desde Pages
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Descargar landing publicada
+        run: |
+          mkdir -p landing
+          curl -fsSL https://letrasync.pages.dev/ -o landing/index.html
+          curl -fsSL https://letrasync.pages.dev/banner.png -o landing/banner.png
+          curl -fsSL https://letrasync.pages.dev/captura-movil.png -o landing/captura-movil.png
+          curl -fsSL https://letrasync.pages.dev/captura-escritorio.png -o landing/captura-escritorio.png
+          grep -q "Sincroniza la letra" landing/index.html
+          file landing/index.html landing/*.png
+      - name: Confirmar cambios
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/sync-landing.yml
+          git add landing
+          git diff --cached --stat
+          git commit -m "Actualiza landing desde letrasync.pages.dev [skip ci]"
+          git push
