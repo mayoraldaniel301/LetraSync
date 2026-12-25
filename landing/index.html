@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>LetraSync — Sincroniza la letra de un audio y exporta SRT y ASS</title>
+<meta name="description" content="LetraSync marca el inicio de cada frase al ritmo de tu audio y exporta subtítulos SRT y ASS exactos. Todo ocurre en tu navegador, sin internet, sin cuentas y sin subir el audio a ningún sitio.">
+<meta property="og:title" content="LetraSync — La letra, al ritmo"><meta property="og:description" content="Marca cada frase con la barra espaciadora y descarga subtítulos SRT y ASS perfectos. 100% local.">
+<meta property="og:type" content="website"><meta property="og:url" content="https://letrasync.pages.dev/">
+<meta property="og:image" content="https://letrasync.pages.dev/banner.png"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0f1115">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♪</text></svg>">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"LetraSync","applicationCategory":"UtilitiesApplication","offers":{"@type":"Offer","price":"0"},"description":"Sincroniza la letra de un audio y exporta subtitulos SRT y ASS. Todo local."}</script>
+<style>
+:root{--bg:#0f1115;--card:rgba(255,255,255,.045);--line:rgba(255,255,255,.09);--text:#e7e9ee;--muted:#9aa3b8;--accent:#6c8cff;--green:#3ecf8e;--warn:#f5b84d;--radius:22px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+::selection{background:rgba(108,140,255,.35)}
+a:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:8px}
+.aurora{position:fixed;inset:0;pointer-events:none;z-index:-1;overflow:hidden}
+.aurora::before,.aurora::after{content:"";position:absolute;width:55vmax;height:55vmax;border-radius:50%;filter:blur(90px);opacity:.22}
+.aurora::before{background:#35477d;top:-28vmax;left:-16vmax}
+.aurora::after{background:#14532d;bottom:-30vmax;right:-16vmax}
+.wrap{max-width:1120px;margin:auto;padding-left:calc(20px + env(safe-area-inset-left,0px));padding-right:calc(20px + env(safe-area-inset-right,0px))}
+.skip{position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden}
+.skip:focus{position:static;width:auto;height:auto;padding:.6rem 1rem;background:var(--accent);color:#0b1533;font-weight:700}
+.topbar{position:sticky;top:0;z-index:20;backdrop-filter:blur(16px);background:rgba(15,17,21,.78);border-bottom:1px solid var(--line)}
+.topbar-in{display:flex;align-items:center;gap:1.2rem;padding-top:calc(.7rem + env(safe-area-inset-top,0px));padding-bottom:.7rem}
+.logo{display:flex;align-items:center;gap:.6rem;color:var(--text);text-decoration:none;font-weight:800;font-size:1.15rem}
+.logo-mark{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#6c8cff,#3ecf8e);color:#fff;font-size:1.2rem;box-shadow:0 8px 22px rgba(108,140,255,.4)}
+.logo .sync{color:var(--accent)}
+.topnav{margin-left:auto;display:flex;gap:1.1rem;align-items:center}
+.topnav a{color:var(--muted);text-decoration:none;font-weight:600;font-size:.95rem}
+.topnav a:hover{color:var(--text)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:48px;padding:.8rem 1.5rem;border-radius:16px;font-weight:700;text-decoration:none;border:1px solid transparent;transition:transform .15s ease,background .15s ease}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:linear-gradient(135deg,#4f6fe0,#1d9e68);color:#fff;box-shadow:0 10px 28px rgba(108,140,255,.30)}
+.btn-primary:hover{background:linear-gradient(135deg,#4463c9,#178a5c)}
+.btn-ghost{background:rgba(255,255,255,.04);border-color:var(--line);color:var(--text)}
+.btn-ghost:hover{background:rgba(255,255,255,.09)}
+.btn-sm{min-height:40px;padding:.5rem 1rem;border-radius:12px;font-size:.92rem}
+.hero{display:grid;gap:2.6rem;align-items:center;padding:3.2rem 0 2.4rem}
+.eyebrow{display:inline-flex;align-items:center;gap:.5rem;border:1px solid var(--line);background:rgba(255,255,255,.05);border-radius:999px;padding:.35rem .9rem;font-size:.85rem;color:var(--muted);font-weight:600}
+.eyebrow i{width:8px;height:8px;border-radius:50%;background:var(--green);flex:none}
+h1{font-size:clamp(2.6rem,7vw,4.4rem);line-height:1.03;letter-spacing:-.03em;margin:.9rem 0 1rem}
+h1 .grad{background:linear-gradient(90deg,#93b4ff,#6c8cff,#3ecf8e);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:var(--muted);font-size:clamp(1.05rem,2.4vw,1.25rem);line-height:1.55;max-width:34rem;margin:0 0 1.6rem}
+.cta-row{display:flex;flex-wrap:wrap;gap:.8rem}
+.micro{color:var(--muted);font-size:.9rem;margin-top:1rem}
+.micro code{color:var(--accent)}
+.phones{display:flex;justify-content:center;align-items:center;gap:1.4rem;position:relative}
+.phone{width:min(270px,44vw);aspect-ratio:390/844;background:#141821;border:1px solid rgba(255,255,255,.14);border-radius:44px;padding:10px;box-shadow:0 30px 70px rgba(0,0,0,.55);transform:rotate(-2.5deg)}
+.phone img{width:100%;height:100%;object-fit:contain;display:block;border-radius:36px;background:#171a21}
+.code-card{width:min(300px,44vw);transform:rotate(2deg);background:rgba(23,26,33,.92);border:1px solid var(--line);border-radius:20px;box-shadow:0 30px 70px rgba(0,0,0,.55);overflow:hidden;backdrop-filter:blur(14px)}
+.code-tab{padding:.55rem 1rem;border-bottom:1px solid var(--line);color:var(--muted);font-size:.8rem;font-family:ui-monospace,Consolas,monospace}
+.code-card pre{margin:0;padding:1rem 1.1rem;font-family:ui-monospace,Consolas,monospace;font-size:.82rem;line-height:1.65;color:#c9d4ff;overflow-x:auto}
+.code-card .t{color:var(--green)}
+.code-card .n{color:var(--warn)}
+.phones::before{content:"";position:absolute;inset:auto 0 -8% 0;height:60%;background:radial-gradient(closest-side,rgba(108,140,255,.20),transparent);filter:blur(10px);z-index:-1}
+section{padding:2.6rem 0;scroll-margin-top:84px}
+h2{font-size:clamp(1.6rem,4vw,2.2rem);letter-spacing:-.02em;margin:0 0 .6rem}
+.sub{color:var(--muted);max-width:38rem;line-height:1.55;margin:0 0 1.8rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:1rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:1.4rem;backdrop-filter:blur(14px)}
+.card h3{margin:.7rem 0 .4rem;font-size:1.05rem}
+.card p{color:var(--muted);line-height:1.55;margin:0}
+.icon{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,rgba(108,140,255,.32),rgba(62,207,142,.28));border:1px solid var(--line)}
+.icon svg{width:24px;height:24px;stroke:var(--accent);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.browser-shot{padding:.7rem}
+.browser-shot img{width:100%;height:auto;display:block;border-radius:16px}
+.browser-shot figcaption{color:var(--muted);font-size:.9rem;padding:.7rem .4rem .2rem;text-align:center}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1rem;counter-reset:step}
+.step{position:relative}
+.step::before{counter-increment:step;content:counter(step);position:absolute;top:1.1rem;right:1.2rem;font-size:2.2rem;font-weight:800;color:rgba(255,255,255,.10)}
+.step p{color:var(--muted);line-height:1.55;margin:0}
+.step code{color:var(--accent)}
+.secure{display:flex;flex-wrap:wrap;gap:.6rem}
+.pill{display:inline-flex;align-items:center;gap:.45rem;border:1px solid var(--line);background:rgba(255,255,255,.05);border-radius:999px;padding:.5rem 1rem;font-weight:600;font-size:.92rem}
+.pill svg{width:16px;height:16px;stroke:var(--green);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+details.card{padding:1.1rem 1.4rem}
+details.card+details.card{margin-top:.7rem}
+summary{cursor:pointer;font-weight:700}
+details p{color:var(--muted);line-height:1.55}
+.cta-final{text-align:center}
+.cta-final .btn{margin:.3rem}
+footer{border-top:1px solid var(--line);padding:1.6rem 0 calc(1.6rem + env(safe-area-inset-bottom,0px));color:var(--muted);font-size:.9rem}
+.foot-in{display:flex;flex-wrap:wrap;gap:1rem;align-items:center;justify-content:space-between}
+footer a{color:var(--muted)}
+@media(min-width:920px){.hero{grid-template-columns:1.05fr .95fr;padding-top:4.5rem}.phone{width:min(300px,30vw)}}
+@media(max-width:640px){.topnav a:not(.btn){display:none}.phone,.code-card{transform:none}.phones{gap:.7rem}.phone,.code-card{flex:1 1 0;min-width:0}.phone{width:auto}.cta-row .btn{flex:1 1 100%}.code-card pre{font-size:.68rem}}
+@media(max-width:900px){.card,.topbar,.code-card{backdrop-filter:none}.aurora::before,.aurora::after{filter:blur(50px)}}
+@media(forced-colors:active){h1 .grad{color:CanvasText;background:none;-webkit-background-clip:initial;background-clip:initial}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head>
+<body>
+<div class="aurora" aria-hidden="true"></div>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<header class="topbar"><div class="wrap topbar-in">
+  <a class="logo" href="#"><span class="logo-mark" aria-hidden="true">♪</span>Letra<span class="sync">Sync</span></a>
+  <nav class="topnav" aria-label="Principal">
+    <a href="#funciones">Funciones</a><a href="#como">Cómo funciona</a><a href="#faq">FAQ</a>
+    <a class="btn btn-primary btn-sm" href="https://github.com/mayoraldaniel301/LetraSync">⬇ Código</a>
+  </nav>
+</div></header>
+<main id="contenido" class="wrap">
+  <div class="hero">
+    <div>
+      <span class="eyebrow"><i aria-hidden="true"></i> Gratis · Open source · 100 % local</span>
+      <h1>La letra, al ritmo.<br><span class="grad">Los subtítulos, exactos.</span></h1>
+      <p class="lead">LetraSync sincroniza la letra de un audio y exporta subtítulos <strong>SRT</strong> y <strong>ASS</strong> listos para tu editor o reproductor. Sin cuentas, sin internet y sin subir el audio a ningún sitio: todo ocurre en tu equipo.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://github.com/mayoraldaniel301/LetraSync">⬇ Ver el código en GitHub</a>
+        <a class="btn btn-ghost" href="#como">Cómo ejecutarlo</a>
+      </div>
+      <p class="micro">Todavía no hay descarga compilada: se ejecuta en tu equipo con <code>cargo run --release</code> y se abre en <code>127.0.0.1:3000</code>. Servidor Rust local, interfaz incrustada en el binario.</p>
+    </div>
+    <div class="phones" aria-label="LetraSync en el móvil y un ejemplo de subtítulo SRT">
+      <div class="phone"><img src="captura-movil.png" width="780" height="1688" alt="LetraSync en el móvil: cargar el audio y escribir la letra" loading="lazy"></div>
+      <div class="code-card" aria-label="Ejemplo de archivo SRT generado">
+        <div class="code-tab">cancion.srt</div>
+        <pre><span class="n">1</span>
+<span class="t">00:00:01,250 --&gt; 00:00:03,500</span>
+Primera frase
+
+<span class="n">2</span>
+<span class="t">00:00:03,500 --&gt; 00:00:06,000</span>
+Segunda frase</pre>
+      </div>
+    </div>
+  </div>
+
+  <section id="funciones" aria-labelledby="funciones-h">
+    <h2 id="funciones-h">Marca, escucha, exporta</h2>
+    <p class="sub">Pulsa <code>Espacio</code> al inicio de cada frase mientras suena el audio. El inicio de cada línea es tu marca; el fin, la marca siguiente.</p>
+    <div class="grid">
+      <article class="card"><div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2" y="9" width="20" height="6" rx="3"/><path d="M7 12h.01M11 12h.01M15 12h.01"/></svg></div><h3>Marca al ritmo</h3><p>Empiezas, suena el audio y pulsas <code>Espacio</code> al arrancar cada frase. Retroceso deshace la última marca; reiniciar vuelve al segundo 0.</p></article>
+      <article class="card"><div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></div><h3>SRT exacto</h3><p>Subtítulos con marcas de tiempo al milisegundo, numerados y con el mismo nombre que tu audio. Listos para Premiere, VLC o YouTube.</p></article>
+      <article class="card"><div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20 12 4l8 16"/><path d="M7.5 14h9"/></svg></div><h3>ASS con estilo</h3><p>Exportación ASS (Advanced SubStation Alpha) con cabecera y estilo Default: Arial 64, blanco con borde negro, abajo al centro.</p></article>
+      <article class="card"><div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div><h3>Privado de verdad</h3><p>El audio lo lee tu navegador directamente del archivo: nunca se sube a ningún servidor. Funciona sin conexión, en local.</p></article>
+      <article class="card"><div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v11"/><circle cx="7" cy="18" r="2.5"/><circle cx="17" cy="15" r="2.5"/></svg></div><h3>Cualquier formato de tu navegador</h3><p>MP3, WAV, OGG, M4A… lo que tu navegador sepa reproducir, sin convertir nada ni instalar códecs.</p></article>
+      <article class="card"><div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></div><h3>Sin cuentas ni coste</h3><p>Sin registro, sin nube y sin telemetría. Servidor local en Rust con los tests de exportación incluidos (<code>cargo test</code>).</p></article>
+    </div>
+    <figure class="card browser-shot" style="margin:1rem 0 0">
+      <img src="captura-escritorio.png" width="2560" height="1800" alt="LetraSync en escritorio, con los pasos de carga, letra y marcado" loading="lazy">
+      <figcaption>La herramienta tal cual: cargar el audio, escribir la letra una frase por línea y marcar con la barra espaciadora.</figcaption>
+    </figure>
+  </section>
+
+  <section id="como" aria-labelledby="como-h">
+    <h2 id="como-h">En marcha en un minuto</h2>
+    <p class="sub">Necesitas Rust y un navegador moderno. Todo lo demás ocurre en tu equipo.</p>
+    <div class="steps">
+      <article class="card step"><h3>Ejecuta el servidor local</h3><p>Clona el repo y lanza <code>cargo run --release</code>. Escucha solo en <code>127.0.0.1:3000</code> (otro puerto con la variable <code>PORT</code>).</p></article>
+      <article class="card step"><h3>Carga audio y letra</h3><p>Abre la página, elige tu archivo de audio y escribe la letra: una frase por línea. Las líneas vacías se ignoran.</p></article>
+      <article class="card step"><h3>Marca y descarga</h3><p>Pulsa <code>Espacio</code> al inicio de cada frase mientras suena. Al llegar al final se activan <strong>Descargar SRT</strong> y <strong>Descargar ASS</strong>.</p></article>
+    </div>
+    <p class="sub" style="margin-top:1.4rem">Sin sorpresas:</p>
+    <div class="secure">
+      <span class="pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Sin internet</span>
+      <span class="pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>El audio no se sube</span>
+      <span class="pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>SRT + ASS</span>
+      <span class="pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Sin cuentas</span>
+      <span class="pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Open source (MIT)</span>
+    </div>
+  </section>
+
+  <section id="faq" aria-labelledby="faq-h">
+    <h2 id="faq-h">Preguntas frecuentes</h2>
+    <details class="card"><summary>¿Necesito conexión a internet?</summary><p>No. El servidor es local y la página va incrustada en el binario. Puedes trabajar en modo avión: el audio lo reproduce tu navegador desde tu propio archivo.</p></details>
+    <details class="card"><summary>¿Mi audio sale de mi ordenador?</summary><p>Nunca. No hay subidas ni nube: el navegador lee el archivo directamente y las marcas se quedan en tu equipo.</p></details>
+    <details class="card"><summary>¿Qué formatos de audio acepta?</summary><p>Los que sepa reproducir tu navegador (MP3, WAV, OGG, M4A…). No hay que convertir el archivo antes.</p></details>
+    <details class="card"><summary>¿Hay una descarga compilada?</summary><p>Todavía no. Por ahora se ejecuta con <code>cargo run --release</code> (necesitas Rust). La interfaz viaja dentro del binario, sin pasos extra.</p></details>
+  </section>
+
+  <section class="cta-final" aria-labelledby="cta-h">
+    <h2 id="cta-h">La letra, al ritmo</h2>
+    <p class="sub" style="margin-left:auto;margin-right:auto">Clona, ejecuta y marca tu primera canción en un minuto. Tus subtítulos, sin salir de tu equipo.</p>
+    <a class="btn btn-primary" href="https://github.com/mayoraldaniel301/LetraSync">⬇ Ver el código en GitHub</a>
+    <a class="btn btn-ghost" href="#como">Cómo ejecutarlo</a>
+  </section>
+</main>
+<footer><div class="wrap foot-in">
+  <span>Hecho por <a href="https://github.com/mayoraldaniel301">Daniel Mayoral</a> · Licencia MIT</span>
+  <span>100 % local · Sin telemetría</span>
+</div></footer>
+</body></html>
